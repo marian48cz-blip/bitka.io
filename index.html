@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Szybki Unik</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { margin: 0; overflow: hidden; background: #0f172a; font-family: 'Inter', sans-serif; }
+        canvas { display: block; background: #0f172a; cursor: none; }
+    </style>
+</head>
+<body>
+
+    <div id="ui" class="absolute top-4 left-4 text-white z-10 pointer-events-none">
+        <h1 class="text-2xl font-bold">Wynik: <span id="score">0</span></h1>
+    </div>
+
+    <div id="gameOver" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/80 z-20">
+        <h2 class="text-4xl text-white font-bold mb-4">Koniec Gry!</h2>
+        <button onclick="resetGame()" class="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-full font-bold transition">Zagraj ponownie</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const gameOverScreen = document.getElementById('gameOver');
+
+        let score = 0;
+        let gameActive = true;
+        let player = { x: 0, y: 0, size: 30 };
+        let enemies = [];
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            player.x = canvas.width / 2 - player.size / 2;
+            player.y = canvas.height - 100;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        window.addEventListener('mousemove', (e) => {
+            player.x = e.clientX - player.size / 2;
+        });
+
+        function spawnEnemy() {
+            if (!gameActive) return;
+            const size = 30 + Math.random() * 30;
+            enemies.push({
+                x: Math.random() * (canvas.width - size),
+                y: -size,
+                size: size,
+                speed: 3 + Math.random() * 5
+            });
+            setTimeout(spawnEnemy, 1000 - Math.min(score * 5, 800));
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Rysuj gracza
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(player.x, player.y, player.size, player.size);
+
+            // Aktualizuj wrogów
+            enemies.forEach((en, index) => {
+                en.y += en.speed;
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(en.x, en.y, en.size, en.size);
+
+                // Kolizje
+                if (
+                    player.x < en.x + en.size &&
+                    player.x + player.size > en.x &&
+                    player.y < en.y + en.size &&
+                    player.y + player.size > en.y
+                ) {
+                    gameActive = false;
+                    gameOverScreen.classList.remove('hidden');
+                }
+
+                // Usuń poza ekranem
+                if (en.y > canvas.height) {
+                    enemies.splice(index, 1);
+                    score++;
+                    scoreElement.innerText = score;
+                }
+            });
+
+            requestAnimationFrame(update);
+        }
+
+        function resetGame() {
+            score = 0;
+            scoreElement.innerText = score;
+            enemies = [];
+            gameActive = true;
+            gameOverScreen.classList.add('hidden');
+            update();
+        }
+
+        spawnEnemy();
+        update();
+    </script>
+</body>
+</html>
